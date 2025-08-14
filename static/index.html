@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TeenChat</title>
+  <style>
+    :root{font-family:system-ui,Arial;}
+    body{margin:0;display:flex;min-height:100vh;}
+    .wrap{margin:auto;max-width:720px;width:100%;padding:16px;}
+    .card{border:1px solid #ddd;border-radius:12px;overflow:hidden;}
+    .head{padding:12px 16px;font-weight:700;background:#f7f7f7}
+    #log{height:50vh;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;}
+    .sys{opacity:.7;font-size:.9em}
+    .mine{align-self:flex-end}
+    form{display:flex;gap:8px;padding:12px;background:#fafafa;border-top:1px solid #eee}
+    input{flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;}
+    button{padding:10px 14px;border:0;border-radius:8px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="head">TeenChat 🔥</div>
+      <div id="log"></div>
+      <form id="form">
+        <input id="input" placeholder="написати щось..." maxlength="2000" autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+  <script>
+    const log = document.getElementById('log');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+
+    ws.onopen = () => addSys('✅ connected');
+    ws.onclose = () => addSys('❌ disconnected');
+    ws.onerror = () => addSys('⚠️ error');
+
+    ws.onmessage = (e) => {
+      try{ const data = JSON.parse(e.data); handle(data); }catch{ /* текстовий фолбек */ addMsg(e.data); }
+    };
+
+    function handle(d){
+      if(d.type === 'info') addSys(d.text);
+      if(d.type === 'msg') addMsg(d.text);
+    }
+
+    function addSys(t){
+      const el = document.createElement('div');
+      el.className = 'sys'; el.textContent = t; log.appendChild(el); log.scrollTop = log.scrollHeight;
+    }
+    function addMsg(t, mine=false){
+      const el = document.createElement('div');
+      el.className = mine ? 'mine' : '';
+      el.textContent = t; log.appendChild(el); log.scrollTop = log.scrollHeight;
+    }
+
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const t = input.value.trim();
+      if(!t) return;
+      ws.send(t);
+      addMsg(t, true);
+      input.value = '';
+    });
+  </script>
+</body>
+</html>
